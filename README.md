@@ -1,8 +1,10 @@
 # Chess Tutor
 
 A local chess learning game built with Python and Flask. You always play White
-against a search-based bot. Hover over a piece to see how it moves, and use the
-hints switch to show or hide a recommended move for the current position.
+against a search-based bot. Hover over a piece to see how it moves, use the
+hints switch to show or hide a recommended move, and independently toggle
+suggested-square highlighting. The coach also explains the move idea and tracks
+the bot's last move. Piece moves animate and play a short tone.
 
 The app is organized in three tiers:
 
@@ -26,10 +28,13 @@ Open <http://127.0.0.1:5000>. To use a non-default database location, set
 environment variable can be set to keep Flask sessions valid across restarts;
 otherwise a fresh session key is generated when the app starts.
 
-The bundled bot uses a depth-limited alpha-beta search. Its hint is the strongest
-move found by that search, not a guarantee of perfect chess. Completed game
-results are stored locally in `instance/chess_tutor.sqlite3`; win percentage is
-wins divided by all completed games, including draws.
+The bundled bot uses a depth-limited alpha-beta search, randomizing among
+near-best opening replies and equally scored moves so positions can lead to
+different bot replies. Hints
+explain a tactical or positional reason for the suggested move; search is not a
+guarantee of perfect chess. Completed game results are stored locally in
+`instance/chess_tutor.sqlite3`; win percentage is wins divided by all completed
+games, including draws.
 
 ## Tests
 

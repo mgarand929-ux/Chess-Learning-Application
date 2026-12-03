@@ -1,5 +1,6 @@
 const boardElement = document.querySelector("#chessboard");
 const hintToggle = document.querySelector("#hints-toggle");
+const highlightToggle = document.querySelector("#highlight-toggle");
 const hintMessage = document.querySelector("#hint-message");
 const hintNotation = document.querySelector("#hint-notation");
 const errorMessage = document.querySelector("#error-message");
@@ -24,12 +25,46 @@ const pieceNames = {
 let game = JSON.parse(document.querySelector("#initial-game").textContent);
 let selectedSquare = null;
 let recommendedMove = null;
+let audioContext = null;
 
 function showError(message = "") {
   errorMessage.textContent = message;
 }
 
-function renderBoard() {
+function animateMoves(moves) {
+  const bounds = boardElement.getBoundingClientRect();
+  const squareWidth = bounds.width / 8;
+  const squareHeight = bounds.height / 8;
+
+  moves.forEach((move, index) => {
+    if (!move || move.length < 4) return;
+    const fromFile = "abcdefgh".indexOf(move[0]);
+    const fromRank = Number(move[1]) - 1;
+    const toFile = "abcdefgh".indexOf(move[2]);
+    const toRank = Number(move[3]) - 1;
+    if ([fromFile, fromRank, toFile, toRank].some((value) => value < 0 || value > 7)) return;
+    const destination = boardElement.querySelector(`[data-square="${move.slice(2, 4)}"] .piece`);
+    if (!destination) return;
+
+    const animate = () => {
+      destination.animate(
+        [
+          {
+            transform: `translate(${(fromFile - toFile) * squareWidth}px, ${(toRank - fromRank) * squareHeight}px)`,
+          },
+          { transform: "translate(0, 0)" },
+        ],
+        { duration: 280, easing: "ease-out" },
+      );
+      playMoveSound(index === 0 ? 520 : 390);
+    };
+
+    if (index === 0) animate();
+    else window.setTimeout(animate, 100);
+  });
+}
+
+function renderBoard(movesToAnimate = []) {
   const legalFromSelection = selectedSquare
     ? game.legal_moves.filter((move) => move.from === selectedSquare)
     : [];
@@ -63,21 +98,47 @@ function renderBoard() {
     if (legalFromSelection.some((move) => move.to === square.square)) {
       button.classList.add("legal-target");
     }
-    if (recommendedMove && [recommendedMove.from, recommendedMove.to].includes(square.square)) {
+    if (highlightToggle.checked && recommendedMove
+      && [recommendedMove.from, recommendedMove.to].includes(square.square)) {
       button.classList.add("recommended");
     }
     button.addEventListener("click", () => selectSquare(square));
     boardElement.append(button);
   });
+  if (movesToAnimate.length) animateMoves(movesToAnimate);
 }
 
-function renderGame(nextGame, statistics) {
+function renderGame(nextGame, statistics, movesToAnimate = []) {
   game = nextGame;
   selectedSquare = null;
   document.querySelector("#game-message").textContent = game.status.message;
   document.querySelector(".status-dot").classList.toggle("finished", game.status.over);
-  renderBoard();
+  renderOpponentLastMove(game.opponent_last_move);
+  renderBoard(movesToAnimate);
   if (statistics) renderStatistics(statistics);
+}
+
+function renderOpponentLastMove(lastMove) {
+  const message = lastMove
+    ? `Bot moved ${lastMove.piece} from ${lastMove.from} to ${lastMove.to} (${lastMove.notation}).`
+    : "No moves yet.";
+  document.querySelector("#opponent-last-move").textContent = message;
+}
+
+function playMoveSound(frequency) {
+  if (!audioContext) return;
+  const oscillator = audioContext.createOscillator();
+  const volume = audioContext.createGain();
+  const now = audioContext.currentTime;
+  oscillator.type = "sine";
+  oscillator.frequency.value = frequency;
+  volume.gain.setValueAtTime(0.0001, now);
+  volume.gain.exponentialRampToValueAtTime(0.12, now + 0.015);
+  volume.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+  oscillator.connect(volume);
+  volume.connect(audioContext.destination);
+  oscillator.start(now);
+  oscillator.stop(now + 0.15);
 }
 
 function renderStatistics(stats) {
@@ -117,9 +178,17 @@ function selectSquare(square) {
 async function submitMove(from, to) {
   showError();
   try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!audioContext && AudioContextClass) audioContext = new AudioContextClass();
+    if (audioContext?.state === "suspended") await audioContext.resume();
+  } catch (error) {
+    audioContext = null;
+    showError(`Move sound is unavailable: ${error.message}`);
+  }
+  try {
     const data = await postJson("/api/game/move", { from, to });
     recommendedMove = null;
-    renderGame(data.game, data.statistics);
+    renderGame(data.game, data.statistics, [data.played_move, data.bot_move]);
     await loadHint();
   } catch (error) {
     showError(error.message);
@@ -171,9 +240,18 @@ hintToggle.addEventListener("change", () => {
   loadHint();
 });
 
+highlightToggle.addEventListener("change", () => {
+  localStorage.setItem("chess-tutor-highlight", highlightToggle.checked ? "on" : "off");
+  renderBoard();
+});
+
 if (localStorage.getItem("chess-tutor-hints") === "off") {
   hintToggle.checked = false;
 }
+if (localStorage.getItem("chess-tutor-highlight") === "off") {
+  highlightToggle.checked = false;
+}
 
 renderBoard();
+renderOpponentLastMove(game.opponent_last_move);
 loadHint();

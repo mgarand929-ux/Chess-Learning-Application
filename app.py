@@ -89,6 +89,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         return jsonify(
             game=game,
             statistics=repository.get_statistics(),
+            played_move=updated_moves[-2] if bot_move else updated_moves[-1],
             bot_move=bot_move,
         )
 

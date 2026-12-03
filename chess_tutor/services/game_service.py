@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import random
 from dataclasses import dataclass
 from math import inf
 
@@ -50,17 +51,24 @@ class ChessSearch:
             return None
 
         best_score = -inf
-        best_move = legal_moves[0]
-        alpha = -inf
+        scored_moves = []
         for move in self._ordered_moves(board, legal_moves):
             board.push(move)
-            score = -self._negamax(board, self.depth - 1, -inf, -alpha, 1)
+            score = -self._negamax(board, self.depth - 1, -inf, inf, 1)
             board.pop()
-            if score > best_score:
-                best_score = score
-                best_move = move
-            alpha = max(alpha, score)
-        return best_move
+            best_score = max(best_score, score)
+            scored_moves.append((move, score))
+
+        opening_reply = (
+            board.turn == chess.BLACK
+            and board.fullmove_number == 1
+            and len(board.move_stack) == 1
+        )
+        tolerance = 20 if opening_reply else 0
+        candidates = [
+            move for move, score in scored_moves if score >= best_score - tolerance
+        ]
+        return random.choice(candidates)
 
     def _negamax(
         self, board: chess.Board, depth: int, alpha: float, beta: float, ply: int
@@ -164,12 +172,28 @@ class ChessGameService:
                 for move in board.legal_moves
             ]
 
+        opponent_last_move = None
+        last_opponent_move_index = len(moves) - (1 if len(moves) % 2 == 0 else 2)
+        if last_opponent_move_index >= 1:
+            previous_moves = moves[:last_opponent_move_index]
+            previous_board = self._board_from_history(previous_moves)
+            last_move = chess.Move.from_uci(moves[last_opponent_move_index])
+            moved_piece = previous_board.piece_at(last_move.from_square)
+            if moved_piece is not None:
+                opponent_last_move = {
+                    "piece": chess.piece_name(moved_piece.piece_type),
+                    "from": chess.square_name(last_move.from_square),
+                    "to": chess.square_name(last_move.to_square),
+                    "notation": previous_board.san(last_move),
+                }
+
         return {
             "squares": squares,
             "legal_moves": legal_moves,
             "turn": "white" if board.turn == chess.WHITE else "black",
             "in_check": board.is_check(),
             "status": status,
+            "opponent_last_move": opponent_last_move,
         }
 
     def play_turn(
@@ -260,7 +284,7 @@ class ChessGameService:
         elif board.gives_check(move):
             reason = "It puts the opponent's king in check."
         else:
-            reason = "It is the strongest move found in this position."
+            reason = self._explain_quiet_move(board, move, piece_name)
 
         return MoveHint(
             piece=piece_name,
@@ -269,6 +293,33 @@ class ChessGameService:
             notation=notation,
             message=f"Try your {piece_name} on {source} to {destination}. {reason}",
         ).as_dict()
+
+    @staticmethod
+    def _explain_quiet_move(
+        board: chess.Board, move: chess.Move, piece_name: str
+    ) -> str:
+        if board.is_castling(move):
+            return "Castling moves your king toward safety and brings a rook into play."
+
+        source = move.from_square
+        destination = move.to_square
+        file_index = chess.square_file(destination)
+        rank_index = chess.square_rank(destination)
+        is_center_square = file_index in (3, 4) and rank_index in (3, 4)
+        if is_center_square:
+            return "Moving into the center helps your piece influence more of the board."
+
+        if (
+            piece_name in {"knight", "bishop"}
+            and chess.square_rank(source)
+            == (0 if board.turn == chess.WHITE else 7)
+        ):
+            return f"It develops your {piece_name}, bringing a back-rank piece into play."
+
+        return (
+            f"It repositions your {piece_name} to influence different squares "
+            "and improve your control of the board."
+        )
 
     @staticmethod
     def _board_from_history(moves: list[str]) -> chess.Board:

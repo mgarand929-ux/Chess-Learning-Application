@@ -93,8 +93,13 @@ h2 { margin-bottom: 0; font-family: Georgia, "Times New Roman", serif; font-size
 .sidebar { display: grid; gap: 16px; }
 .panel { padding: 21px; border: 1px solid rgba(33, 54, 43, .08); border-radius: 15px; background: var(--panel); box-shadow: 0 8px 24px rgba(36, 55, 43, .05); }
 .panel-heading { margin-bottom: 17px; }
+.coach-controls { display: grid; gap: 10px; margin: -4px 0 16px; }
+.coach-setting { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: .79rem; cursor: pointer; }
 .hint-message { min-height: 52px; margin-bottom: 8px; color: #4b5c53; font-size: .9rem; line-height: 1.55; }
 .hint-notation { margin: 0; color: var(--green); font-size: .78rem; font-weight: 800; }
+.opponent-move { margin-top: 17px; padding: 13px 14px; border-radius: 10px; background: #f1f3eb; }
+.opponent-move .eyebrow { margin-bottom: 6px; font-size: .62rem; }
+.opponent-move-message { margin: 0; color: #4b5c53; font-size: .8rem; line-height: 1.45; }
 .switch { position: relative; display: inline-flex; width: 46px; height: 27px; flex: 0 0 auto; cursor: pointer; }
 .switch input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .switch-track { position: absolute; inset: 0; border-radius: 20px; background: #c9d0ca; transition: background .2s; }

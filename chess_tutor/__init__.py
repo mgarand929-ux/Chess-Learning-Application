@@ -1,0 +1,1 @@
+"""Chess tutor application package."""

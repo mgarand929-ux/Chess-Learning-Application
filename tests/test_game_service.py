@@ -1,7 +1,7 @@
 import chess
 import pytest
 
-from chess_tutor.services.game_service import ChessGameService, IllegalMove
+from chess_tutor.services.game_service import ChessGameService, ChessSearch, IllegalMove
 
 
 def test_initial_position_has_all_legal_white_moves():
@@ -39,6 +39,65 @@ def test_hint_recommends_a_legal_move_and_names_its_piece():
         move["from"] == hint["from"] and move["to"] == hint["to"]
         for move in state["legal_moves"]
     )
+    assert "strongest move" not in hint["message"]
+    assert len(hint["message"]) < 150
+
+
+def test_hint_reports_the_bot_move_in_a_later_position():
+    state = ChessGameService().get_state(["e2e4", "e7e5"])
+
+    assert state["opponent_last_move"] == {
+        "piece": "pawn",
+        "from": "e7",
+        "to": "e5",
+        "notation": "e5",
+    }
+
+
+def test_opponent_last_move_survives_a_player_move():
+    state = ChessGameService().get_state(["e2e4", "e7e5", "g1f3"])
+
+    assert state["opponent_last_move"]["notation"] == "e5"
+
+
+def test_search_randomizes_equally_scored_moves(monkeypatch):
+    search = ChessSearch(depth=1)
+    monkeypatch.setattr(search, "_negamax", lambda *args: 0)
+    selections = iter((lambda moves: moves[0], lambda moves: moves[-1]))
+    monkeypatch.setattr(
+        "chess_tutor.services.game_service.random.choice",
+        lambda moves: next(selections)(moves),
+    )
+    board = chess.Board()
+    board.push_uci("e2e4")
+
+    first = search.best_move(board)
+    second = search.best_move(board)
+
+    assert first is not None
+    assert second is not None
+    assert first != second
+
+
+def test_bot_has_multiple_near_best_replies_to_the_opening(monkeypatch):
+    board = chess.Board()
+    board.push_uci("e2e4")
+    search = ChessSearch()
+    available_moves = []
+
+    def choose_last(moves):
+        available_moves.extend(moves)
+        return moves[-1]
+
+    monkeypatch.setattr(
+        "chess_tutor.services.game_service.random.choice", choose_last
+    )
+
+    selected = search.best_move(board)
+
+    assert selected is not None
+    assert selected in available_moves
+    assert len(available_moves) > 1
 
 
 def test_checkmate_is_reported_as_a_user_loss():

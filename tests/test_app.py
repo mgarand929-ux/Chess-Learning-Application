@@ -13,7 +13,9 @@ def test_game_page_and_move_api(tmp_path):
     page = client.get("/")
     assert page.status_code == 200
     assert b"Chess Tutor" in page.data
-    assert b"Turn move hints on or off" in page.data
+    assert b"Show move hints" in page.data
+    assert b"Highlight suggested squares" in page.data
+    assert b"OPPONENT'S LAST MOVE" in page.data
 
     initial = client.get("/api/game").get_json()
     assert len(initial["game"]["legal_moves"]) == 20
@@ -28,7 +30,9 @@ def test_game_page_and_move_api(tmp_path):
     )
     assert played.status_code == 200
     assert played.get_json()["bot_move"] is not None
+    assert played.get_json()["played_move"] == "e2e4"
     assert played.get_json()["game"]["turn"] == "white"
+    assert played.get_json()["game"]["opponent_last_move"]["piece"]
 
 
 def test_statistics_survive_app_restart(tmp_path):

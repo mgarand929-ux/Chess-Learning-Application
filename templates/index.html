@@ -35,13 +35,29 @@
                 <p class="eyebrow">YOUR COACH</p>
                 <h2>Move hints</h2>
               </div>
-              <label class="switch" title="Turn move hints on or off">
-                <input id="hints-toggle" type="checkbox" checked aria-label="Turn move hints on or off">
-                <span class="switch-track"></span>
+            </div>
+            <div class="coach-controls">
+              <label class="coach-setting" for="hints-toggle">
+                <span>Show move hints</span>
+                <span class="switch">
+                  <input id="hints-toggle" type="checkbox" checked>
+                  <span class="switch-track"></span>
+                </span>
+              </label>
+              <label class="coach-setting" for="highlight-toggle">
+                <span>Highlight suggested squares</span>
+                <span class="switch">
+                  <input id="highlight-toggle" type="checkbox" checked>
+                  <span class="switch-track"></span>
+                </span>
               </label>
             </div>
             <p id="hint-message" class="hint-message" aria-live="polite">Looking for a helpful move...</p>
             <p id="hint-notation" class="hint-notation"></p>
+            <div class="opponent-move" aria-live="polite">
+              <p class="eyebrow">OPPONENT'S LAST MOVE</p>
+              <p id="opponent-last-move" class="opponent-move-message">No moves yet.</p>
+            </div>
           </section>
 
           <section class="panel stats-panel">

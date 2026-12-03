@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#172b25">
+    <title>Chess Tutor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="page-header">
+        <div>
+          <p class="eyebrow">LEARN BY PLAYING</p>
+          <h1>Chess Tutor</h1>
+          <p class="subtitle">You are White. Make your move, and the bot will respond.</p>
+        </div>
+        <button id="new-game" class="button button-secondary" type="button">New game</button>
+      </header>
+
+      <div class="game-layout">
+        <section class="play-area" aria-label="Chess game">
+          <div class="game-status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <p id="game-message" aria-live="polite">{{ game.status.message }}</p>
+          </div>
+          <div id="chessboard" class="chessboard" role="grid" aria-label="Chess board"></div>
+          <p class="board-help">Select one of your pieces, then choose a highlighted square. Hover over a piece to learn how it moves.</p>
+        </section>
+
+        <aside class="sidebar" aria-label="Learning and statistics">
+          <section class="panel hint-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">YOUR COACH</p>
+                <h2>Move hints</h2>
+              </div>
+              <label class="switch" title="Turn move hints on or off">
+                <input id="hints-toggle" type="checkbox" checked aria-label="Turn move hints on or off">
+                <span class="switch-track"></span>
+              </label>
+            </div>
+            <p id="hint-message" class="hint-message" aria-live="polite">Looking for a helpful move...</p>
+            <p id="hint-notation" class="hint-notation"></p>
+          </section>
+
+          <section class="panel stats-panel">
+            <p class="eyebrow">YOUR RECORD</p>
+            <h2>Scoreboard</h2>
+            <div class="win-rate">
+              <span id="win-percentage">{{ statistics.win_percentage }}%</span>
+              <span class="win-rate-label">win rate</span>
+            </div>
+            <dl class="stats-list">
+              <div><dt>Games</dt><dd id="games-count">{{ statistics.games }}</dd></div>
+              <div><dt>Wins</dt><dd id="wins-count">{{ statistics.wins }}</dd></div>
+              <div><dt>Bot wins</dt><dd id="losses-count">{{ statistics.losses }}</dd></div>
+              <div><dt>Draws</dt><dd id="draws-count">{{ statistics.draws }}</dd></div>
+            </dl>
+            <p class="stats-note">Your win rate is wins divided by all finished games, including draws.</p>
+          </section>
+        </aside>
+      </div>
+      <p id="error-message" class="error-message" role="alert"></p>
+    </main>
+    <script id="initial-game" type="application/json">{{ game|tojson }}</script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </body>
+</html>

@@ -4,6 +4,7 @@ const highlightToggle = document.querySelector("#highlight-toggle");
 const hintMessage = document.querySelector("#hint-message");
 const hintNotation = document.querySelector("#hint-notation");
 const errorMessage = document.querySelector("#error-message");
+const undoButton = document.querySelector("#undo-turn");
 
 const movementDescriptions = {
   p: "Pawn: moves forward one square (or two from its starting square) and captures diagonally.",
@@ -108,9 +109,10 @@ function renderBoard(movesToAnimate = []) {
   if (movesToAnimate.length) animateMoves(movesToAnimate);
 }
 
-function renderGame(nextGame, statistics, movesToAnimate = []) {
+function renderGame(nextGame, statistics, movesToAnimate = [], canUndo = false) {
   game = nextGame;
   selectedSquare = null;
+  undoButton.disabled = !canUndo;
   document.querySelector("#game-message").textContent = game.status.message;
   document.querySelector(".status-dot").classList.toggle("finished", game.status.over);
   renderOpponentLastMove(game.opponent_last_move);
@@ -188,7 +190,12 @@ async function submitMove(from, to) {
   try {
     const data = await postJson("/api/game/move", { from, to });
     recommendedMove = null;
-    renderGame(data.game, data.statistics, [data.played_move, data.bot_move]);
+    renderGame(
+      data.game,
+      data.statistics,
+      [data.played_move, data.bot_move],
+      data.can_undo,
+    );
     await loadHint();
   } catch (error) {
     showError(error.message);
@@ -228,7 +235,19 @@ document.querySelector("#new-game").addEventListener("click", async () => {
   try {
     const data = await postJson("/api/game/new");
     recommendedMove = null;
-    renderGame(data.game, data.statistics);
+    renderGame(data.game, data.statistics, [], data.can_undo);
+    await loadHint();
+  } catch (error) {
+    showError(error.message);
+  }
+});
+
+undoButton.addEventListener("click", async () => {
+  showError();
+  try {
+    const data = await postJson("/api/game/undo");
+    recommendedMove = null;
+    renderGame(data.game, data.statistics, [], data.can_undo);
     await loadHint();
   } catch (error) {
     showError(error.message);

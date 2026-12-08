@@ -13,12 +13,14 @@ def test_game_page_and_move_api(tmp_path):
     page = client.get("/")
     assert page.status_code == 200
     assert b"Chess Tutor" in page.data
+    assert b"Undo turn" in page.data
     assert b"Show move hints" in page.data
     assert b"Highlight suggested squares" in page.data
     assert b"OPPONENT'S LAST MOVE" in page.data
 
     initial = client.get("/api/game").get_json()
     assert len(initial["game"]["legal_moves"]) == 20
+    assert initial["can_undo"] is False
 
     invalid = client.post(
         "/api/game/move", json={"from": "e2", "to": "e5"}
@@ -33,6 +35,33 @@ def test_game_page_and_move_api(tmp_path):
     assert played.get_json()["played_move"] == "e2e4"
     assert played.get_json()["game"]["turn"] == "white"
     assert played.get_json()["game"]["opponent_last_move"]["piece"]
+    assert played.get_json()["can_undo"] is True
+
+    undone = client.post("/api/game/undo")
+    restored = undone.get_json()
+    assert undone.status_code == 200
+    assert restored["game"]["turn"] == "white"
+    assert restored["game"]["opponent_last_move"] is None
+    assert restored["can_undo"] is False
+    with client.session_transaction() as game_session:
+        assert game_session["moves"] == []
+
+
+def test_undo_api_rejects_when_there_is_no_turn_to_undo(tmp_path):
+    from app import create_app
+
+    app = create_app(
+        {
+            "TESTING": True,
+            "SECRET_KEY": "test-key",
+            "DATABASE": str(tmp_path / "empty-undo.sqlite3"),
+        }
+    )
+
+    response = app.test_client().post("/api/game/undo")
+
+    assert response.status_code == 400
+    assert "completed turn" in response.get_json()["error"]
 
 
 def test_statistics_survive_app_restart(tmp_path):

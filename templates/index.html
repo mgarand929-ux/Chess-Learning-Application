@@ -15,7 +15,10 @@
           <h1>Chess Tutor</h1>
           <p class="subtitle">You are White. Make your move, and the bot will respond.</p>
         </div>
-        <button id="new-game" class="button button-secondary" type="button">New game</button>
+        <div class="header-actions">
+          <button id="undo-turn" class="button button-secondary" type="button" {% if not can_undo %}disabled{% endif %}>Undo turn</button>
+          <button id="new-game" class="button button-secondary" type="button">New game</button>
+        </div>
       </header>
 
       <div class="game-layout">

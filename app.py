@@ -37,9 +37,11 @@ def create_app(test_config: dict | None = None) -> Flask:
     def response_payload(moves: list[str]) -> dict:
         service: ChessGameService = app.extensions["game_service"]
         repository: StatisticsRepository = app.extensions["statistics_repository"]
+        game = service.get_state(moves)
         return {
-            "game": service.get_state(moves),
+            "game": game,
             "statistics": repository.get_statistics(),
+            "can_undo": len(moves) >= 2 and not game["status"]["over"],
         }
 
     @app.get("/")
@@ -50,6 +52,7 @@ def create_app(test_config: dict | None = None) -> Flask:
             "index.html",
             game=payload["game"],
             statistics=payload["statistics"],
+            can_undo=payload["can_undo"],
         )
 
     @app.get("/api/game")
@@ -61,6 +64,15 @@ def create_app(test_config: dict | None = None) -> Flask:
         session["moves"] = []
         session["game_id"] = str(uuid4())
         return jsonify(response_payload([]))
+
+    @app.post("/api/game/undo")
+    def undo_turn():
+        service: ChessGameService = app.extensions["game_service"]
+        try:
+            session["moves"] = service.undo_turn(ensure_game())
+        except IllegalMove as error:
+            return jsonify(error=str(error)), 400
+        return jsonify(response_payload(session["moves"]))
 
     @app.post("/api/game/move")
     def make_move():
@@ -89,6 +101,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         return jsonify(
             game=game,
             statistics=repository.get_statistics(),
+            can_undo=len(updated_moves) >= 2 and not game["status"]["over"],
             played_move=updated_moves[-2] if bot_move else updated_moves[-1],
             bot_move=bot_move,
         )

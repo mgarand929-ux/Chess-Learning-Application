@@ -4,7 +4,8 @@ A local chess learning game built with Python and Flask. You always play White
 against a search-based bot. Hover over a piece to see how it moves, use the
 hints switch to show or hide a recommended move, and independently toggle
 suggested-square highlighting. The coach also explains the move idea and tracks
-the bot's last move. Piece moves animate and play a short tone.
+the bot's last move. Use **Undo turn** to take back your move and the bot's reply.
+Piece moves animate and play a short tone.
 
 The app is organized in three tiers:
 

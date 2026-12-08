@@ -354,3 +354,13 @@ class ChessGameService:
         if outcome.winner == chess.WHITE:
             return {"over": True, "result": "win", "message": "You win!"}
         return {"over": True, "result": "loss", "message": "The bot wins this game."}
+
+    def undo_turn(self, moves: list[str]) -> list[str]:
+        board = self._board_from_history(moves)
+        if board.is_game_over(claim_draw=True):
+            raise IllegalMove("Start a new game to continue.")
+        if len(moves) < 2 or len(moves) % 2 != 0:
+            raise IllegalMove("There is no completed turn to undo.")
+        if board.turn != chess.WHITE:
+            raise IllegalMove("Wait for the bot to finish its turn before undoing.")
+        return moves[:-2]

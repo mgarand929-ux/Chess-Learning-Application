@@ -22,6 +22,23 @@ def test_playing_a_legal_move_gets_a_bot_response():
     assert len(moves) == 2
 
 
+def test_undo_turn_removes_player_move_and_bot_reply():
+    service = ChessGameService()
+    moves, _ = service.play_turn([], "e2", "e4")
+
+    assert service.undo_turn(moves) == []
+    assert service.get_state(service.undo_turn(moves))["turn"] == "white"
+
+
+def test_undo_turn_rejects_empty_or_finished_games():
+    service = ChessGameService()
+
+    with pytest.raises(IllegalMove, match="completed turn"):
+        service.undo_turn([])
+    with pytest.raises(IllegalMove, match="Start a new game"):
+        service.undo_turn(["f2f3", "e7e5", "g2g4", "d8h4"])
+
+
 def test_illegal_move_is_rejected():
     with pytest.raises(IllegalMove, match="not a legal move"):
         ChessGameService().play_turn([], "e2", "e5")

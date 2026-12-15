@@ -4,7 +4,7 @@ import sqlite3
 from pathlib import Path
 
 
-class StatisticsRepository:
+class StatisticsRepository: #this section confused me a bit, I know it stores the statistics of the game but I dont understand how it's written
     """Persists completed game results and calculates aggregate statistics."""
 
     _VALID_RESULTS = {"win", "loss", "draw"}

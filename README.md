@@ -18,8 +18,6 @@ The app is organized in three tiers:
 Python 3.10 or newer is required.
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python app.py
 ```

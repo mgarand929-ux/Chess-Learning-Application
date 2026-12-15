@@ -31,7 +31,7 @@ class MoveHint:
 
 class ChessSearch:
     """A small alpha-beta negamax search used by both the bot and tutor hints."""
-
+# could understand this dictionary better
     _PIECE_VALUES = {
         chess.PAWN: 100,
         chess.KNIGHT: 320,
@@ -44,7 +44,7 @@ class ChessSearch:
 
     def __init__(self, depth: int = 3):
         self.depth = depth
-
+# def best_move gets all the legal moves from python-chess so only the valid moves are considered. It tries each move with board.push(move), temporarily changing the board state, and the negamax searches the resulting position. The board.pop()  restores the board to its original state after.
     def best_move(self, board: chess.Board) -> chess.Move | None:
         legal_moves = list(board.legal_moves)
         if not legal_moves:
@@ -196,6 +196,7 @@ class ChessGameService:
             "opponent_last_move": opponent_last_move,
         }
 
+#Partly created by me. play_turn applies the player's move to the board and checks if the game is over. The parameter explain the move history, the to and from squares and the promotion piece. The board_from_history recreates the chess position. updated_moves creates a new history list, and pushes the move onto the board. The original moves list isn’t changed. search.best_move(board) selects the bot’s move. That move is added to the new history too.
     def play_turn(
         self,
         moves: list[str],
@@ -355,7 +356,7 @@ class ChessGameService:
             return {"over": True, "result": "win", "message": "You win!"}
         return {"over": True, "result": "loss", "message": "The bot wins this game."}
 
-    def undo_turn(self, moves: list[str]) -> list[str]:
+    def undo_turn(self, moves: list[str]) -> list[str]: #started the undo function myself
         board = self._board_from_history(moves)
         if board.is_game_over(claim_draw=True):
             raise IllegalMove("Start a new game to continue.")

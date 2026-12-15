@@ -9,7 +9,7 @@ class StatisticsRepository: #this section confused me a bit, I know it stores th
 
     _VALID_RESULTS = {"win", "loss", "draw"}
 
-    def __init__(self, database_path: str | Path):
+    def __init__(self, database_path: str | Path):  #magic method that initializes the class, takes a database path as input
         self.database_path = str(database_path)
         if self.database_path != ":memory:":
             Path(self.database_path).parent.mkdir(parents=True, exist_ok=True)

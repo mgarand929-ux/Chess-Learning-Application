@@ -267,7 +267,7 @@ class ChessGameService:
         piece = board.piece_at(move.from_square)
         if piece is None:
             return None
-        piece_name = chess.piece_name(piece.piece_type)
+        piece_name = chess.piece_name(piece.piece_type) #created by me
         source = chess.square_name(move.from_square)
         destination = chess.square_name(move.to_square)
         notation = board.san(move)
